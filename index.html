@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pizzas Supremo — Cardápio e Delivery</title>
+<meta name="description" content="Cardápio da Pizzas Supremo. Escolha suas pizzas e envie o pedido direto pelo WhatsApp. Delivery das 18:30 às 22:30.">
+<link rel="icon" href="logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --verm:#a8111b; --verm2:#7d0b13; --amarelo:#ffc61a; --creme:#fff6e0; --texto:#2a0d0d; --verde:#25d366; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; scroll-padding-top:70px; }
+  body { font-family:'Nunito',system-ui,sans-serif; background:var(--creme); color:var(--texto); line-height:1.45; padding-bottom:6rem; }
+  h1,h2,h3 { font-family:'Bebas Neue',Impact,sans-serif; font-weight:400; letter-spacing:.03em; }
+
+  .hero { background:linear-gradient(180deg,rgba(125,11,19,.55),rgba(125,11,19,.92)),url(pizza.jpg) center/cover, var(--verm2); color:#fff; text-align:center; padding:1.6rem 1rem 3rem; clip-path:polygon(0 0,100% 0,100% 92%,50% 100%,0 92%); }
+  .hero img { width:132px; height:auto; border-radius:50%; display:block; margin:0 auto .4rem; box-shadow:0 6px 20px rgba(0,0,0,.4); }
+  .hero h1 { font-size:2.8rem; line-height:1; text-shadow:0 3px 0 var(--verm2); }
+  .hero .lema { font-weight:800; color:var(--amarelo); margin-top:.3rem; }
+  .hero .hor { display:inline-block; margin-top:.9rem; background:var(--amarelo); color:var(--verm2); border-radius:999px; padding:.4rem 1rem; font-weight:800; font-size:.9rem; }
+  #status:empty { display:none; }
+  #status { display:inline-block; margin:.7rem .3rem 0; background:rgba(0,0,0,.35); border-radius:999px; padding:.3rem .9rem; font-size:.82rem; font-weight:800; }
+  #status i { display:inline-block; width:.6rem; height:.6rem; border-radius:50%; margin-right:.4rem; background:#ff6b6b; }
+  #status.aberto i { background:#3ddc84; }
+
+  nav { position:sticky; top:0; z-index:10; background:var(--verm); display:flex; gap:.5rem; overflow-x:auto; padding:.6rem .8rem; box-shadow:0 4px 12px rgba(0,0,0,.25); scrollbar-width:none; }
+  nav::-webkit-scrollbar { display:none; }
+  nav a { flex:none; color:#fff; text-decoration:none; font-weight:800; font-size:.82rem; padding:.4rem .9rem; border-radius:999px; background:rgba(255,255,255,.14); }
+  nav a:active { background:var(--amarelo); color:var(--verm); }
+
+  main { max-width:680px; margin:0 auto; padding:0 1rem; }
+  section { margin-top:1.8rem; }
+  .titulo { display:inline-block; background:var(--verm); color:var(--amarelo); font-size:1.6rem; padding:.2rem 1.2rem; border-radius:10px 10px 10px 0; margin-bottom:.4rem; }
+  .sub { font-size:.85rem; font-weight:700; opacity:.8; margin-bottom:.8rem; }
+
+  .busca { margin-top:1.2rem; position:relative; }
+  .busca input { width:100%; padding:.8rem 1rem .8rem 2.6rem; border:2px solid #ecd49a; border-radius:999px; font:inherit; background:#fff; }
+  .busca input:focus { outline:none; border-color:var(--verm); }
+  .busca::before { content:"🔍"; position:absolute; left:1rem; top:50%; transform:translateY(-50%); }
+  #semResultado { text-align:center; padding:2rem 1rem; font-weight:700; display:none; }
+
+  .item { background:#fff; border-radius:14px; padding:.8rem .9rem; margin-bottom:.7rem; box-shadow:0 2px 8px -3px rgba(125,11,19,.35); border-left:5px solid var(--amarelo); }
+  .item h3 { font-size:1.4rem; color:var(--verm); line-height:1.1; display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+  .novo { font:800 .68rem 'Nunito',sans-serif; background:var(--amarelo); color:var(--verm2); border-radius:999px; padding:.15rem .6rem; letter-spacing:.02em; }
+  .item p { font-size:.85rem; opacity:.85; margin:.2rem 0 .5rem; }
+  .tam { display:flex; align-items:center; gap:.6rem; padding:.4rem 0; border-top:1px dashed #ecd49a; }
+  .tam .nm { flex:1; font-size:.85rem; font-weight:700; line-height:1.2; }
+  .tam .nm small { display:block; font-weight:600; opacity:.7; }
+  .tam .pr { font-weight:800; color:var(--verm); }
+  .qtd { display:flex; align-items:center; gap:.4rem; }
+  .qtd button { width:34px; height:34px; border-radius:50%; border:0; font-size:1.3rem; font-weight:800; cursor:pointer; background:var(--verm); color:#fff; }
+  .qtd button.menos { background:#eee; color:var(--verm); }
+  .qtd b { min-width:1.2rem; text-align:center; }
+  .qtd .menos, .qtd b { visibility:hidden; }
+  .qtd.on .menos, .qtd.on b { visibility:visible; }
+
+  .info { background:#fff; border-radius:14px; padding:1rem; font-weight:600; }
+  .info li { list-style:none; padding:.35rem 0; border-bottom:1px dashed #ecd49a; display:flex; justify-content:space-between; gap:1rem; }
+  .info li:last-child { border:0; }
+
+  footer { background:var(--verm2); color:#ffe9b8; text-align:center; padding:2rem 1rem 1rem; margin-top:2.5rem; font-weight:700; }
+  footer a { color:var(--amarelo); }
+  footer small { display:block; opacity:.75; margin-top:.6rem; font-weight:600; }
+
+  .barra { position:fixed; left:0; right:0; bottom:0; z-index:20; background:var(--verm); color:#fff; padding:.8rem 1rem; transform:translateY(110%); transition:transform .25s; }
+  .barra.on { transform:none; }
+  .barra .in { max-width:680px; margin:0 auto; display:flex; align-items:center; gap:1rem; }
+  .barra .t { flex:1; font-size:.85rem; }
+  .barra .t strong { display:block; font-size:1.3rem; color:var(--amarelo); }
+  .btn { border:0; border-radius:999px; padding:.8rem 1.4rem; font:800 1rem 'Nunito',sans-serif; cursor:pointer; background:var(--amarelo); color:var(--verm2); }
+  .btn.zap { background:var(--verde); color:#fff; width:100%; margin-top:.4rem; }
+  .btn:disabled { background:#bbb; color:#fff; cursor:not-allowed; }
+
+  dialog { border:0; border-radius:18px; width:min(94vw,520px); max-height:92vh; padding:0; background:var(--creme); color:var(--texto); margin:auto; }
+  dialog::backdrop { background:rgba(0,0,0,.55); }
+  .dlg { padding:1.2rem; }
+  .dlg h2 { font-size:2rem; color:var(--verm); }
+  .fechar { float:right; background:none; border:0; font-size:1.6rem; cursor:pointer; color:var(--verm); }
+  .resumo { background:#fff; border-radius:12px; padding:.7rem .9rem; margin:.6rem 0 1rem; font-size:.92rem; }
+  .resumo div { display:flex; justify-content:space-between; gap:1rem; padding:.2rem 0; }
+  .resumo .tot { border-top:2px solid var(--verm); margin-top:.4rem; padding-top:.5rem; font-weight:800; font-size:1.05rem; color:var(--verm); }
+  .resumo .nota { display:block; font-size:.75rem; opacity:.75; margin-top:.4rem; font-weight:600; }
+  label { display:block; font-weight:800; font-size:.85rem; margin-bottom:.2rem; }
+  input, select, textarea { width:100%; padding:.65rem; border:2px solid #ecd49a; border-radius:10px; font:inherit; background:#fff; margin-bottom:.7rem; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--verm); }
+  .linha { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
+  .aviso-f { display:none; color:var(--verm); font-weight:800; font-size:.88rem; margin-top:.2rem; }
+
+  .credito-dev{display:flex;justify-content:center;padding:14px 0 0;--griffo-tinta:#e9c58a;--griffo-destaque:#e9c58a}
+  .credito-dev a{display:inline-flex;align-items:center;gap:12px;font-size:12px;color:inherit;text-decoration:none;opacity:.7;transition:opacity .2s}
+  .credito-dev a:hover{opacity:1}
+  .credito-dev svg{display:block;height:30px;width:auto;flex:none}
+  @media (max-width:480px){.credito-dev svg{height:28px}}
+
+  @media (min-width:900px) {
+    .hero { padding:2.6rem 1rem 4rem; }
+    .hero img { width:170px; }
+    .hero h1 { font-size:4.2rem; }
+    nav { justify-content:center; gap:.7rem; }
+    nav a { font-size:.95rem; padding:.5rem 1.2rem; }
+    nav a:hover { background:var(--amarelo); color:var(--verm); }
+    main { max-width:1080px; padding:0 2rem; }
+    .busca { max-width:620px; margin-left:auto; margin-right:auto; }
+    .titulo { font-size:2rem; }
+    .grade { display:grid; grid-template-columns:1fr 1fr; gap:.8rem 1.2rem; align-items:stretch; }
+    .grade .item { margin-bottom:0; }
+    .barra .in { max-width:1080px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <img src="logo.jpg" alt="Logo da Pizzas Supremo">
+  <h1>Pizzas Supremo</h1>
+  <div class="lema">Seu melhor momento tem sabor de pizza!</div>
+  <div class="hor">Delivery · 18:30h às 22:30h</div>
+  <div><span id="status"></span></div>
+</div>
+
+<nav id="menu"></nav>
+
+<main>
+  <div class="busca"><input id="busca" type="search" placeholder="Buscar pizza ou ingrediente (ex.: calabresa)" aria-label="Buscar no cardápio"></div>
+  <div id="semResultado">Nada encontrado. Tente outra palavra.</div>
+  <div id="cardapio"></div>
+
+  <section id="info">
+    <h2 class="titulo">Tamanhos e valores</h2>
+    <ul class="info" id="tabela"></ul>
+  </section>
+</main>
+
+<footer>
+  <p>Delivery: <a href="https://wa.me/5528999812821">(28) 99981-2821</a></p>
+  <p>Horário: 18:30h às 22:30h</p>
+  <small>Alguma restrição alimentar? Avise nas observações do pedido.</small>
+  <div class="credito-dev"><a href="https://wa.me/5528992795614" target="_blank" rel="noopener" aria-label="Site desenvolvido por GriffoVictor"><span>Desenvolvido por</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 215 72" role="img" aria-label="GriffoVictor"><title>GriffoVictor</title><style>.gv-i{fill:var(--griffo-tinta,currentColor)}.gv-a{fill:var(--griffo-destaque,#C9922B)}.gv-t1{fill:var(--griffo-tinta,currentColor)}.gv-t2{fill:var(--griffo-tinta,currentColor);fill-opacity:.62}</style><g transform="translate(2,0) scale(0.0346)"><path class="gv-a" d="M853,1341 C852,1339 852,1336 854,1333 C856,1329 856,1328 867,1311 C872,1303 915,1230 923,1216 C924,1215 930,1204 937,1194 L948,1174 L1119,1174 C1277,1174 1555,1174 1566,1174 C1578,1174 1575,1177 1471,1287 L1417,1344 L1135,1344 C882,1344 854,1344 853,1341 Z M1612,1088 C1612,1086 1614,1080 1616,1077 C1639,1044 1642,1011 1625,996 C1599,974 1546,964 1448,964 L1392,964 L1378,953 C1351,932 1305,913 1258,902 C1241,898 1240,897 1240,892 C1240,888 1243,884 1254,876 C1272,860 1397,756 1428,730 C1452,710 1526,648 1558,622 C1567,616 1575,610 1577,610 C1578,610 1586,616 1593,624 C1663,698 1709,781 1722,858 C1740,959 1704,1052 1633,1087 C1616,1096 1612,1096 1612,1088 Z M560,532 C429,519 325,456 251,345 C219,297 184,210 197,210 C198,210 232,223 272,239 C311,255 357,273 375,280 C393,287 438,305 477,320 C580,359 606,370 653,388 C676,397 701,407 709,410 C731,419 730,422 701,441 C666,463 636,487 608,512 C591,528 583,534 580,534 C577,534 568,533 560,532 Z" fill-rule="evenodd"/><path class="gv-i" d="M804,2022 C481,2000 206,1768 129,1451 C100,1331 102,1201 136,1082 C148,1038 167,991 187,949 C194,935 200,922 200,921 C199,920 191,911 181,902 C137,862 105,820 80,771 C69,749 58,722 58,717 C58,713 70,714 102,719 C125,723 127,724 141,725 C148,726 159,727 166,728 C182,731 182,731 214,735 C228,737 254,740 273,743 C292,746 312,748 318,749 C324,750 338,752 348,753 C358,755 376,757 386,758 C396,759 414,761 424,763 C446,766 442,769 465,737 C584,573 759,458 953,417 C1127,380 1322,413 1468,504 C1501,524 1564,572 1564,577 C1564,578 1554,586 1543,595 C1531,603 1522,611 1522,612 C1522,613 1518,616 1514,618 C1504,625 1440,677 1395,716 C1384,725 1369,738 1361,744 C1353,751 1345,758 1343,761 C1341,763 1332,771 1324,778 C1316,784 1305,794 1300,799 C1290,810 1291,810 1271,802 C1146,755 983,750 845,789 C545,874 329,1147 363,1400 C390,1600 554,1775 753,1816 C925,1850 1083,1805 1214,1683 C1254,1646 1274,1622 1400,1463 C1438,1415 1461,1387 1488,1358 C1515,1327 1588,1254 1591,1254 C1596,1254 1594,1320 1587,1372 C1535,1761 1189,2048 804,2022 Z M827,1665 C764,1654 711,1630 662,1588 C577,1518 525,1392 545,1309 C566,1227 620,1141 701,1062 C775,990 859,945 955,924 C997,915 1015,913 1067,913 C1160,913 1223,926 1327,966 C1354,976 1347,979 1292,978 C1098,976 956,1046 849,1197 C814,1246 773,1319 752,1369 C701,1490 713,1541 795,1562 C844,1574 948,1576 1092,1565 C1113,1563 1131,1563 1132,1563 C1135,1565 1130,1570 1110,1586 C1060,1626 1012,1649 953,1661 C921,1668 855,1670 827,1665 Z M388,720 C313,708 254,684 199,641 C175,621 138,583 120,557 C98,524 70,469 74,465 C75,464 94,467 115,472 C137,477 161,482 169,483 C177,485 185,486 187,487 C189,487 203,490 217,493 C231,496 244,499 245,499 C246,499 251,500 255,501 C261,502 320,514 381,527 C383,528 398,531 413,534 C428,538 447,542 455,543 C524,557 552,564 552,566 C552,567 543,576 533,586 C491,627 457,667 435,700 C427,712 420,722 419,722 C416,724 418,724 388,720 Z M1223,689 C1245,684 1271,670 1285,654 C1288,650 1288,650 1284,648 C1186,589 1159,575 1127,567 C1087,557 1036,560 1004,574 L997,577 L1015,578 C1044,581 1053,586 1092,626 C1133,668 1145,677 1170,685 C1191,692 1204,693 1223,689 Z M739,390 C567,345 455,235 423,80 C418,56 418,56 441,74 C552,162 727,250 909,311 C965,330 968,331 959,333 C922,342 855,363 806,382 C767,398 768,398 739,390 Z" fill-rule="evenodd"/></g><path class="gv-t1" d="M92.5 33.2C97.6 33.2 101.3 30.0 101.3 24.6V22.1H92.8V25.3H97.2C97.1 27.9 95.4 29.5 92.5 29.5C89.2 29.5 87.1 27.1 87.1 22.8C87.1 18.4 89.3 16.0 92.4 16.0C94.7 16.0 96.2 17.2 96.8 19.1H101.1C100.5 15.1 97.0 12.3 92.4 12.3C87.0 12.3 82.9 16.2 82.9 22.8C82.9 29.2 86.8 33.2 92.5 33.2Z M108.4 33.0H112.5V25.7H115.8L119.7 33.0H124.3L120.0 25.0C122.3 24.0 123.6 22.0 123.6 19.2C123.6 15.2 121.0 12.6 116.3 12.6H108.4ZM112.5 22.3V16.0H115.5C118.1 16.0 119.3 17.2 119.3 19.2C119.3 21.2 118.1 22.3 115.6 22.3Z M134.9 12.6H130.7V33.0H134.9Z M142.5 33.0H146.6V25.1H155.0V21.7H146.6V16.0H155.9V12.6H142.5Z M162.8 33.0H167.0V25.1H175.3V21.7H167.0V16.0H176.2V12.6H162.8Z M192.1 33.2C197.5 33.2 201.6 29.4 201.6 22.8C201.6 16.1 197.5 12.3 192.1 12.3C186.7 12.3 182.6 16.1 182.6 22.8C182.6 29.4 186.7 33.2 192.1 33.2ZM192.1 29.5C189.0 29.5 186.9 27.1 186.9 22.8C186.9 18.4 189.0 16.0 192.1 16.0C195.3 16.0 197.4 18.4 197.4 22.8C197.4 27.1 195.3 29.5 192.1 29.5Z"/><path class="gv-t2" d="M89.9 63.0H92.2L99.7 42.6H97.6L92.9 55.9C92.4 57.2 91.8 58.9 91.1 61.4C90.3 59.0 89.7 57.2 89.3 55.9L84.4 42.6H82.4Z M109.0 42.6H107.1V63.0H109.0Z M126.3 63.2C130.6 63.2 133.7 60.3 134.3 56.6H132.4C131.8 59.3 129.4 61.4 126.3 61.4C122.4 61.4 119.3 58.4 119.3 52.8C119.3 47.2 122.4 44.1 126.3 44.1C129.4 44.1 131.8 46.2 132.4 49.0H134.3C133.7 45.2 130.6 42.3 126.3 42.3C121.1 42.3 117.4 46.4 117.4 52.8C117.4 59.2 121.1 63.2 126.3 63.2Z M141.4 44.3H147.9V63.0H149.8V44.3H156.3V42.6H141.4Z M172.3 63.2C177.5 63.2 181.1 59.1 181.1 52.8C181.1 46.4 177.5 42.3 172.3 42.3C167.1 42.3 163.5 46.4 163.5 52.8C163.5 59.1 167.1 63.2 172.3 63.2ZM172.3 61.4C168.3 61.4 165.3 58.2 165.3 52.8C165.3 47.3 168.3 44.1 172.3 44.1C176.3 44.1 179.2 47.3 179.2 52.8C179.2 58.2 176.3 61.4 172.3 61.4Z M189.5 63.0H191.5V54.8H196.2C196.4 54.8 196.7 54.7 196.9 54.7L201.3 63.0H203.6L198.9 54.4C201.4 53.5 202.7 51.4 202.7 48.7C202.7 45.1 200.5 42.6 196.2 42.6H189.5ZM191.5 53.0V44.3H196.1C199.3 44.3 200.8 46.1 200.8 48.7C200.8 51.3 199.3 53.0 196.1 53.0Z"/></svg>
+</a></div>
+</footer>
+
+<div class="barra" id="barra">
+  <div class="in">
+    <div class="t"><span id="qtdTotal">0 itens</span><strong id="subtotal">R$ 0,00</strong></div>
+    <button class="btn" id="abrir">Ver pedido</button>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <div class="dlg">
+    <button class="fechar" id="fechar" aria-label="Fechar">×</button>
+    <h2>Seu pedido</h2>
+    <div class="resumo" id="resumo"></div>
+
+    <label for="nome">Seu nome</label>
+    <input id="nome" autocomplete="name">
+
+    <label for="tipo">Como prefere receber?</label>
+    <select id="tipo">
+      <option value="entrega">Entrega (delivery)</option>
+      <option value="retirada">Retirar no local</option>
+    </select>
+
+    <div id="blocoEntrega">
+      <label for="end">Endereço (rua, número, bairro, referência)</label>
+      <input id="end" autocomplete="street-address">
+    </div>
+
+    <div class="linha">
+      <div>
+        <label for="pag">Pagamento</label>
+        <select id="pag"><option>Pix</option><option>Dinheiro</option><option>Cartão</option></select>
+      </div>
+      <div id="blocoTroco">
+        <label for="troco">Troco para</label>
+        <input id="troco" inputmode="decimal" placeholder="Opcional">
+      </div>
+    </div>
+
+    <label for="obs">Observações (tirar algum ingrediente, etc.)</label>
+    <textarea id="obs" rows="2"></textarea>
+
+    <p class="aviso-f" id="avisoFechada">Estamos fechados agora (atendemos das 18:30h às 22:30h). Você pode enviar o pedido, mas ele só será visto no horário de atendimento.</p>
+    <button class="btn zap" id="enviar" disabled>Enviar pedido no WhatsApp</button>
+  </div>
+</dialog>
+
+<script>
+  // ===== CONFIGURAÇÃO =====
+  const WHATSAPP = "5528999812821"; // (28) 99981-2821
+  const HORARIO = ["18:30","22:30"]; // todos os dias (confirmar com o cliente se algum dia fecha)
+  const TAMANHOS = {
+    classica: [["Média","30cm · 6 fatias",50],["Grande","35cm · 8 fatias",60]],
+    supremo:  [["Média","30cm · 6 fatias",60],["Grande","35cm · 8 fatias",70]]
+  };
+  const CATEGORIAS = [
+    { id:"classicas", nome:"Pizzas Clássicas", tam:"classica", itens:[
+      ["Tradicional","Molho de tomate, mussarela, presunto, azeitona e orégano."],
+      ["Calabresa","Molho de tomate, mussarela, calabresa, cebola, azeitona e orégano."],
+      ["Frango Catupiry","Molho de tomate, mussarela, frango, catupiry, azeitona e orégano."],
+      ["Marguerita","Molho de tomate, mussarela, tomate, manjericão, azeitona e orégano."],
+      ["Moda da Casa","Molho de tomate, mussarela, presunto, calabresa, tomate, cebola, pimentão, azeitona e orégano."],
+      ["Point do Momento","Molho de tomate, mussarela, calabresa, tomate, alho, manjericão, azeitona e orégano."],
+      ["Bacon","Molho de tomate, mussarela, bacon, tomate, cebola, azeitona e orégano."],
+      ["Master Point Bacon","Molho de tomate, mussarela, calabresa, bacon, cebola, azeitona e orégano."]
+    ]},
+    { id:"supremo", nome:"Pizzas Supremo", tam:"supremo", itens:[
+      ["Supremo Frango","Molho de tomate, +mussarela, frango, cream cheese, azeitona e orégano.",1],
+      ["Supremo Point Calabresa","Molho de tomate, +mussarela, calabresa, cream cheese, cebola, azeitona e orégano.",1],
+      ["Supremo Point Bacon","Molho de tomate, +mussarela, +bacon, requeijão cremoso, cebola, azeitona e orégano."],
+      ["Supremo Point Italiana","Molho de tomate, +mussarela, salaminho gourmet, cebola, azeitona e orégano."],
+      ["Supremo Point Alho","Molho de tomate, +mussarela, alho laminado e frito no azeite, manjericão, azeitona e orégano.",1]
+    ]},
+    { id:"bebidas", nome:"Bebidas", bebida:true, itens:[
+      ["Guaraná Antártica 1L","",0,8],
+      ["Coca-Cola 1,5L","",0,13],
+      ["Guaraná Antártica 1,5L","",0,13]
+    ]}
+  ];
+  // ========================
+
+  const brl = v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+  const $ = s => document.querySelector(s);
+  const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  const linhas = {};   // id -> {nome, tam, preco}
+  const qtd = {};      // id -> quantidade
+
+  $("#menu").innerHTML = CATEGORIAS.map(c => `<a href="#${c.id}">${c.nome}</a>`).join("") + `<a href="#info">Valores</a>`;
+
+  $("#cardapio").innerHTML = CATEGORIAS.map(c => `
+    <section id="${c.id}">
+      <h2 class="titulo">${c.nome}</h2>
+      <div class="grade">
+      ${c.itens.map(([nome,desc,novo,precoBebida],i) => {
+        const tams = c.bebida ? [["","",precoBebida]] : TAMANHOS[c.tam];
+        return `<div class="item" data-busca="${norm(c.nome+" "+nome+" "+desc)}">
+          <h3>${nome}${novo ? '<span class="novo">NOVIDADE</span>' : ""}</h3>
+          ${desc ? `<p>${desc}</p>` : ""}
+          ${tams.map(([t,d,p],j) => {
+            const id = c.id+"-"+i+"-"+j;
+            linhas[id] = { nome, tam:t, preco:p };
+            return `<div class="tam">
+              <div class="nm">${t || "Unidade"}${d ? `<small>${d}</small>` : ""}</div>
+              <div class="pr">${brl(p)}</div>
+              <div class="qtd" id="q-${id}">
+                <button class="menos" data-id="${id}" data-d="-1" aria-label="Remover">−</button>
+                <b>0</b>
+                <button data-id="${id}" data-d="1" aria-label="Adicionar">+</button>
+              </div>
+            </div>`;
+          }).join("")}
+        </div>`;
+      }).join("")}
+      </div>
+    </section>`).join("");
+
+  $("#tabela").innerHTML = [
+    ["Média Clássica · 30cm · 6 fatias",50],["Grande Clássica · 35cm · 8 fatias",60],
+    ["Média Supremo · 30cm · 6 fatias",60],["Grande Supremo · 35cm · 8 fatias",70]
+  ].map(([n,v]) => `<li><span>${n}</span><span>${brl(v)}</span></li>`).join("");
+
+  // Status aberto/fechado
+  function aberto() {
+    const d = new Date(), m = d.getHours()*60 + d.getMinutes();
+    const [a,b] = HORARIO.map(h => { const [x,y] = h.split(":").map(Number); return x*60+y; });
+    return m >= a && m < b;
+  }
+  function status() {
+    const s = $("#status"), ab = aberto();
+    s.className = ab ? "aberto" : "";
+    s.innerHTML = `<i></i>${ab ? "Aberto agora" : "Fechado agora"}`;
+  }
+  status(); setInterval(status, 60000);
+
+  // Busca
+  $("#busca").addEventListener("input", e => {
+    const t = norm(e.target.value.trim());
+    let achou = 0;
+    document.querySelectorAll(".item").forEach(it => {
+      const ok = !t || it.dataset.busca.includes(t);
+      it.style.display = ok ? "" : "none"; if (ok) achou++;
+    });
+    document.querySelectorAll("#cardapio section").forEach(s => {
+      s.style.display = [...s.querySelectorAll(".item")].some(i => i.style.display !== "none") ? "" : "none";
+    });
+    $("#semResultado").style.display = achou ? "none" : "block";
+  });
+
+  // Carrinho
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-id]");
+    if (!b) return;
+    const id = b.dataset.id;
+    qtd[id] = Math.max(0, (qtd[id]||0) + Number(b.dataset.d));
+    if (!qtd[id]) delete qtd[id];
+    atualizar();
+  });
+
+  function lista() { return Object.keys(qtd).map(id => ({ ...linhas[id], q:qtd[id] })); }
+  function subtotal() { return lista().reduce((s,i) => s + i.preco*i.q, 0); }
+  const rotulo = i => i.nome + (i.tam ? " " + i.tam : "");
+
+  function atualizar() {
+    Object.keys(linhas).forEach(id => {
+      const el = $("#q-"+id), q = qtd[id]||0;
+      el.classList.toggle("on", q>0); el.querySelector("b").textContent = q;
+    });
+    const n = lista().reduce((s,i) => s+i.q, 0);
+    $("#qtdTotal").textContent = n + (n===1 ? " item" : " itens");
+    $("#subtotal").textContent = brl(subtotal());
+    $("#barra").classList.toggle("on", n>0);
+    if ($("#dlg").open) resumo();
+  }
+
+  function resumo() {
+    const l = lista();
+    $("#resumo").innerHTML = l.map(i => `<div><span>${i.q}× ${rotulo(i)}</span><span>${brl(i.preco*i.q)}</span></div>`).join("")
+      + `<div class="tot"><span>Total dos itens</span><span>${brl(subtotal())}</span></div>`
+      + ($("#tipo").value === "entrega" ? `<span class="nota">A taxa de entrega é combinada pelo WhatsApp.</span>` : "");
+    $("#blocoEntrega").style.display = $("#tipo").value === "entrega" ? "" : "none";
+    $("#blocoTroco").style.display = $("#pag").value === "Dinheiro" ? "" : "none";
+    $("#avisoFechada").style.display = aberto() ? "none" : "block";
+    valida();
+  }
+  function valida() {
+    const ok = lista().length && $("#nome").value.trim() && ($("#tipo").value === "retirada" || $("#end").value.trim());
+    $("#enviar").disabled = !ok;
+  }
+
+  $("#abrir").onclick = () => { $("#dlg").showModal(); resumo(); };
+  $("#fechar").onclick = () => $("#dlg").close();
+  ["tipo","pag"].forEach(i => $("#"+i).addEventListener("change", resumo));
+  ["nome","end"].forEach(i => $("#"+i).addEventListener("input", valida));
+
+  $("#enviar").onclick = () => {
+    const ent = $("#tipo").value === "entrega";
+    let m = `*Pedido — Pizzas Supremo*\n\n`;
+    lista().forEach(i => { m += `${i.q}× ${rotulo(i)} — ${brl(i.preco*i.q)}\n`; });
+    m += `\n*Total dos itens:* ${brl(subtotal())}\n`;
+    m += `\n*Nome:* ${$("#nome").value.trim()}\n`;
+    m += ent ? `*Entrega em:* ${$("#end").value.trim()}\n(taxa de entrega a combinar)\n` : `*Retirada no local*\n`;
+    m += `*Pagamento:* ${$("#pag").value}`;
+    if ($("#pag").value === "Dinheiro" && $("#troco").value.trim()) m += ` (troco para ${$("#troco").value.trim()})`;
+    if ($("#obs").value.trim()) m += `\n*Obs.:* ${$("#obs").value.trim()}`;
+    window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(m), "_blank");
+  };
+</script>
+</body>
+</html>
