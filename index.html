@@ -108,6 +108,9 @@
     .grade .item { margin-bottom:0; }
     .barra .in { max-width:1080px; }
   }
+  .mmlab{display:block;font-size:.8rem;margin:.6rem 0 .2rem;opacity:.75}
+  #meia select{width:100%;padding:.6rem;border-radius:10px;font:inherit}
+  #mmLista{margin-top:.6rem}
 </style>
 </head>
 <body>
@@ -224,7 +227,7 @@
   const linhas = {};   // id -> {nome, tam, preco}
   const qtd = {};      // id -> quantidade
 
-  $("#menu").innerHTML = CATEGORIAS.map(c => `<a href="#${c.id}">${c.nome}</a>`).join("") + `<a href="#info">Valores</a>`;
+  $("#menu").innerHTML = CATEGORIAS.map(c => c.id==="bebidas" ? `<a href="#meia">Meia a meia</a><a href="#${c.id}">${c.nome}</a>` : `<a href="#${c.id}">${c.nome}</a>`).join("") + `<a href="#info">Valores</a>`;
 
   $("#cardapio").innerHTML = CATEGORIAS.map(c => `
     <section id="${c.id}">
@@ -257,6 +260,60 @@
     ["Média Clássica · 30cm · 6 fatias",50],["Grande Clássica · 35cm · 8 fatias",60],
     ["Média Supremo · 30cm · 6 fatias",60],["Grande Supremo · 35cm · 8 fatias",70]
   ].map(([n,v]) => `<li><span>${n}</span><span>${brl(v)}</span></li>`).join("");
+
+
+  // ===== MEIA A MEIA =====
+  // Regra da casa: se uma das metades for Supremo, vale o preço da Supremo; senão, preço da Clássica.
+  const SABORES = [];
+  CATEGORIAS.forEach(c => { if (!c.bebida) c.itens.forEach(it => SABORES.push({ nome:it[0], supremo:c.tam==="supremo" })); });
+  const optsMM = () => ["classicas","supremo"].map(id => {
+    const c = CATEGORIAS.find(x => x.id===id);
+    return `<optgroup label="${c.nome}">${c.itens.map(it => `<option value="${it[0]}">${it[0]}</option>`).join("")}</optgroup>`;
+  }).join("");
+  const secMM = document.createElement("section");
+  secMM.id = "meia";
+  secMM.innerHTML = `
+    <h2 class="titulo">Meia a meia</h2>
+    <div class="grade">
+      <div class="item" data-busca="${norm("meia a meia metade sabores dois sabores")}">
+        <h3>Monte sua pizza com dois sabores</h3>
+        <p>Escolha o tamanho e os dois sabores. Se uma das metades for Supremo, vale o preço da Supremo.</p>
+        <label class="mmlab" for="mmTam">Tamanho</label>
+        <select id="mmTam"><option value="0">Média · 30cm · 6 fatias</option><option value="1">Grande · 35cm · 8 fatias</option></select>
+        <label class="mmlab" for="mmA">1ª metade</label>
+        <select id="mmA">${optsMM()}</select>
+        <label class="mmlab" for="mmB">2ª metade</label>
+        <select id="mmB">${optsMM()}</select>
+        <div class="tam"><div class="nm" id="mmNome">Meia a meia</div><div class="pr" id="mmPreco"></div></div>
+        <button class="btn" id="mmAdd" type="button" style="margin-top:.7rem;width:100%">Adicionar ao pedido</button>
+        <div id="mmLista"></div>
+      </div>
+    </div>`;
+  const secBeb = $("#bebidas"); secBeb.parentNode.insertBefore(secMM, secBeb);
+  $("#mmB").selectedIndex = 1;
+
+  function mmCalc() {
+    const t = Number($("#mmTam").value), a = $("#mmA").value, b = $("#mmB").value;
+    const sup = SABORES.find(x => x.nome===a).supremo || SABORES.find(x => x.nome===b).supremo;
+    const [tn,td,p] = TAMANHOS[sup ? "supremo" : "classica"][t];
+    return { id:`mm|${t}|${a}|${b}`, nome:`Meia a meia: ${a} + ${b}`, tam:tn, preco:p };
+  }
+  function mmPreview() {
+    const c = mmCalc(); $("#mmNome").textContent = `${c.nome} (${c.tam})`; $("#mmPreco").textContent = brl(c.preco);
+  }
+  ["mmTam","mmA","mmB"].forEach(i => $("#"+i).addEventListener("change", mmPreview));
+  $("#mmAdd").onclick = () => {
+    const c = mmCalc();
+    if (c.nome.indexOf(" + ") > 0 && $("#mmA").value === $("#mmB").value) { alert("Escolha dois sabores diferentes."); return; }
+    linhas[c.id] = { nome:c.nome, tam:c.tam, preco:c.preco };
+    qtd[c.id] = (qtd[c.id]||0) + 1; atualizar();
+  };
+  function mmLista() {
+    const ids = Object.keys(qtd).filter(id => id.startsWith("mm|"));
+    $("#mmLista").innerHTML = ids.map(id => `<div class="tam"><div class="nm">${linhas[id].nome}<small>${linhas[id].tam}</small></div><div class="pr">${brl(linhas[id].preco)}</div>
+      <div class="qtd on"><button class="menos" data-id="${id}" data-d="-1" aria-label="Remover">−</button><b>${qtd[id]}</b><button data-id="${id}" data-d="1" aria-label="Adicionar">+</button></div></div>`).join("");
+  }
+  mmPreview();
 
   // Status aberto/fechado
   function aberto() {
@@ -301,9 +358,12 @@
 
   function atualizar() {
     Object.keys(linhas).forEach(id => {
+      if (id.startsWith("mm|")) return;
       const el = $("#q-"+id), q = qtd[id]||0;
+      if (!el) return;
       el.classList.toggle("on", q>0); el.querySelector("b").textContent = q;
     });
+    mmLista();
     const n = lista().reduce((s,i) => s+i.q, 0);
     $("#qtdTotal").textContent = n + (n===1 ? " item" : " itens");
     $("#subtotal").textContent = brl(subtotal());
