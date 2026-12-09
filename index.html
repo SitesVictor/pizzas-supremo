@@ -124,6 +124,14 @@
   .mmchip{padding:.45rem .75rem;border-radius:999px;border:2px solid #e8d9a8;background:#fff;color:inherit;font-size:.9rem}
   .mmchip.on{background:#a50f1e;border-color:#a50f1e;color:#fff}
   #mmLista{margin-top:.6rem}
+  .mmbtn{margin:.3rem 0 .2rem;padding:.4rem .8rem;border-radius:999px;border:2px solid #a50f1e;background:#fff;color:#a50f1e;font:inherit;font-weight:700;font-size:.85rem;cursor:pointer}
+  .mmbtn.on{background:#a50f1e;color:#fff}
+  #mmFlut{display:none;position:fixed;left:8px;right:8px;bottom:84px;z-index:30;background:#fffaf0;border:2px solid #a50f1e;border-radius:16px;padding:.6rem .8rem;box-shadow:0 6px 24px rgba(0,0,0,.3);max-width:560px;margin:0 auto}
+  #mmFlut.show{display:block}
+  #mmFlut .mmtams{margin:.4rem 0}
+  #mmFlut .mmft{display:flex;justify-content:space-between;align-items:center}
+  #mmFlut .mmft button{border:0;background:none;font-size:1.1rem;cursor:pointer}
+  #fTxt{font-size:.9rem;font-weight:600}
 </style>
 </head>
 <body>
@@ -251,6 +259,7 @@
         return `<div class="item" data-busca="${norm(c.nome+" "+nome+" "+desc)}">
           <h3>${nome}${novo ? '<span class="novo">NOVIDADE</span>' : ""}</h3>
           ${desc ? `<p>${desc}</p>` : ""}
+          ${c.bebida ? "" : `<button type="button" class="mmbtn" data-s="${nome}">½ Meia a meia</button>`}
           ${tams.map(([t,d,p],j) => {
             const id = c.id+"-"+i+"-"+j;
             linhas[id] = { nome, tam:t, preco:p };
@@ -304,6 +313,17 @@
     </div>`;
   const secBeb = $("#bebidas"); secBeb.parentNode.insertBefore(secMM, secBeb);
 
+  const fl = document.createElement("div"); fl.id = "mmFlut";
+  fl.innerHTML = `<div class="mmft"><b>Meia a meia</b><button type="button" id="fLimpa" aria-label="Cancelar">✕</button></div>
+    <div id="fTxt"></div>
+    <div class="mmtams"><button type="button" class="mmtam" data-t="0">Média</button><button type="button" class="mmtam" data-t="1">Grande</button></div>
+    <button class="btn" id="fAdd" type="button" style="width:100%"></button>`;
+  document.body.appendChild(fl);
+  fl.addEventListener("click", e => {
+    const t = e.target.closest(".mmtam"); if (t) { mm.t = Number(t.dataset.t); mmRender(); }
+    if (e.target.closest("#fLimpa")) { mm.a = mm.b = null; mmRender(); }
+    if (e.target.closest("#fAdd")) $("#mmAdd").click();
+  });
   function mmCalc() {
     if (!mm.a || !mm.b) return null;
     const sup = SUP[mm.a] || SUP[mm.b];
@@ -319,20 +339,27 @@
     const c = mmCalc();
     $("#mmNome").textContent = c ? `${mm.a} + ${mm.b} (${c.tam})${c.sup ? " · preço Supremo" : ""}` : "Escolha os dois sabores";
     $("#mmPreco").textContent = c ? brl(c.preco) : "";
+    document.querySelectorAll(".mmbtn").forEach(x => { const on = x.dataset.s===mm.a || x.dataset.s===mm.b; x.classList.toggle("on", on); x.textContent = on ? "✓ Metade escolhida" : "½ Meia a meia"; });
+    fl.classList.toggle("show", !!(mm.a || mm.b));
+    $("#fTxt").textContent = c ? `${mm.a} + ${mm.b} · ${brl(c.preco)}${c.sup ? " (preço Supremo)" : ""}` : (mm.a ? `${mm.a} + … toque em "½ Meia a meia" na outra metade` : "");
+    $("#fAdd").disabled = !c; $("#fAdd").style.opacity = c ? 1 : .5; $("#fAdd").textContent = c ? `Adicionar · ${brl(c.preco)}` : "Escolha a 2ª metade";
     $("#mmAdd").disabled = !c; $("#mmAdd").style.opacity = c ? 1 : .5;
   }
   secMM.addEventListener("click", e => {
     const t = e.target.closest(".mmtam"); if (t) { mm.t = Number(t.dataset.t); mmRender(); return; }
     const sl = e.target.closest(".mmslot"); if (sl) { if (sl.id==="slotA") { mm.a = mm.b; mm.b = null; } else mm.b = null; mmRender(); return; }
     const ch = e.target.closest(".mmchip"); if (!ch) return;
-    const n = ch.dataset.s;
+    mmPick(ch.dataset.s);
+  });
+  document.addEventListener("click", e => { const b = e.target.closest(".mmbtn"); if (b) mmPick(b.dataset.s); });
+  function mmPick(n) {
     if (n===mm.a) { mm.a = mm.b; mm.b = null; }
     else if (n===mm.b) mm.b = null;
     else if (!mm.a) mm.a = n;
     else if (!mm.b) mm.b = n;
     else { mm.a = mm.b; mm.b = n; }
     mmRender();
-  });
+  }
   $("#mmAdd").onclick = () => {
     const c = mmCalc(); if (!c) return;
     linhas[c.id] = { nome:c.nome, tam:c.tam, preco:c.preco };
