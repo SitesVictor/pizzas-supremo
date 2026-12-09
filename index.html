@@ -108,8 +108,21 @@
     .grade .item { margin-bottom:0; }
     .barra .in { max-width:1080px; }
   }
-  .mmlab{display:block;font-size:.8rem;margin:.6rem 0 .2rem;opacity:.75}
-  #meia select{width:100%;padding:.6rem;border-radius:10px;font:inherit}
+  #meia button{font:inherit;cursor:pointer}
+  .mmtams{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.7rem 0}
+  .mmtam{padding:.6rem;border-radius:12px;border:2px solid #e8d9a8;background:#fff;font-weight:700;color:inherit}
+  .mmtam small{display:block;font-weight:400;font-size:.75rem;opacity:.7}
+  .mmtam.on{background:#ffc61a;border-color:#a50f1e}
+  .mmslots{display:flex;align-items:center;gap:.4rem;margin:.4rem 0 .8rem}
+  .mmslots span{font-weight:800}
+  .mmslot{flex:1;min-height:3.4rem;padding:.4rem .5rem;border-radius:12px;border:2px dashed #cdb87a;background:#fffaf0;text-align:left;font-weight:700;color:inherit}
+  .mmslot small{display:block;font-weight:400;font-size:.7rem;opacity:.65}
+  .mmslot em{font-weight:400;font-size:.8rem;opacity:.5}
+  .mmslot.ok{border-style:solid;border-color:#a50f1e;background:#fff}
+  .mmgrp{font-size:.8rem;font-weight:700;margin:.7rem 0 .3rem;opacity:.75}
+  .mmchips{display:flex;flex-wrap:wrap;gap:.4rem}
+  .mmchip{padding:.45rem .75rem;border-radius:999px;border:2px solid #e8d9a8;background:#fff;color:inherit;font-size:.9rem}
+  .mmchip.on{background:#a50f1e;border-color:#a50f1e;color:#fff}
   #mmLista{margin-top:.6rem}
 </style>
 </head>
@@ -264,12 +277,10 @@
 
   // ===== MEIA A MEIA =====
   // Regra da casa: se uma das metades for Supremo, vale o preço da Supremo; senão, preço da Clássica.
-  const SABORES = [];
-  CATEGORIAS.forEach(c => { if (!c.bebida) c.itens.forEach(it => SABORES.push({ nome:it[0], supremo:c.tam==="supremo" })); });
-  const optsMM = () => ["classicas","supremo"].map(id => {
-    const c = CATEGORIAS.find(x => x.id===id);
-    return `<optgroup label="${c.nome}">${c.itens.map(it => `<option value="${it[0]}">${it[0]}</option>`).join("")}</optgroup>`;
-  }).join("");
+  const SUP = {}; CATEGORIAS.forEach(c => { if (!c.bebida) c.itens.forEach(it => SUP[it[0]] = c.tam==="supremo"); });
+  const mm = { t:0, a:null, b:null };
+  const chips = id => { const c = CATEGORIAS.find(x => x.id===id);
+    return `<div class="mmgrp">${c.nome}</div><div class="mmchips">${c.itens.map(it => `<button type="button" class="mmchip" data-s="${it[0]}">${it[0]}</button>`).join("")}</div>`; };
   const secMM = document.createElement("section");
   secMM.id = "meia";
   secMM.innerHTML = `
@@ -277,43 +288,62 @@
     <div class="grade">
       <div class="item" data-busca="${norm("meia a meia metade sabores dois sabores")}">
         <h3>Monte sua pizza com dois sabores</h3>
-        <p>Escolha o tamanho e os dois sabores. Se uma das metades for Supremo, vale o preço da Supremo.</p>
-        <label class="mmlab" for="mmTam">Tamanho</label>
-        <select id="mmTam"><option value="0">Média · 30cm · 6 fatias</option><option value="1">Grande · 35cm · 8 fatias</option></select>
-        <label class="mmlab" for="mmA">1ª metade</label>
-        <select id="mmA">${optsMM()}</select>
-        <label class="mmlab" for="mmB">2ª metade</label>
-        <select id="mmB">${optsMM()}</select>
-        <div class="tam"><div class="nm" id="mmNome">Meia a meia</div><div class="pr" id="mmPreco"></div></div>
+        <p>Toque em dois sabores. Se uma das metades for Supremo, vale o preço da Supremo.</p>
+        <div class="mmtams">
+          <button type="button" class="mmtam on" data-t="0">Média<small>30cm · 6 fatias</small></button>
+          <button type="button" class="mmtam" data-t="1">Grande<small>35cm · 8 fatias</small></button>
+        </div>
+        <div class="mmslots">
+          <button type="button" class="mmslot" id="slotA"></button><span>+</span><button type="button" class="mmslot" id="slotB"></button>
+        </div>
+        ${chips("classicas")}${chips("supremo")}
+        <div class="tam"><div class="nm" id="mmNome"></div><div class="pr" id="mmPreco"></div></div>
         <button class="btn" id="mmAdd" type="button" style="margin-top:.7rem;width:100%">Adicionar ao pedido</button>
         <div id="mmLista"></div>
       </div>
     </div>`;
   const secBeb = $("#bebidas"); secBeb.parentNode.insertBefore(secMM, secBeb);
-  $("#mmB").selectedIndex = 1;
 
   function mmCalc() {
-    const t = Number($("#mmTam").value), a = $("#mmA").value, b = $("#mmB").value;
-    const sup = SABORES.find(x => x.nome===a).supremo || SABORES.find(x => x.nome===b).supremo;
-    const [tn,td,p] = TAMANHOS[sup ? "supremo" : "classica"][t];
-    return { id:`mm|${t}|${a}|${b}`, nome:`Meia a meia: ${a} + ${b}`, tam:tn, preco:p };
+    if (!mm.a || !mm.b) return null;
+    const sup = SUP[mm.a] || SUP[mm.b];
+    const [tn,td,p] = TAMANHOS[sup ? "supremo" : "classica"][mm.t];
+    return { id:`mm|${mm.t}|${mm.a}|${mm.b}`, nome:`Meia a meia: ${mm.a} + ${mm.b}`, tam:tn, preco:p, sup };
   }
-  function mmPreview() {
-    const c = mmCalc(); $("#mmNome").textContent = `${c.nome} (${c.tam})`; $("#mmPreco").textContent = brl(c.preco);
-  }
-  ["mmTam","mmA","mmB"].forEach(i => $("#"+i).addEventListener("change", mmPreview));
-  $("#mmAdd").onclick = () => {
+  function mmRender() {
+    $("#slotA").innerHTML = mm.a ? `<small>1ª metade</small>${mm.a}` : `<small>1ª metade</small><em>escolha abaixo</em>`;
+    $("#slotB").innerHTML = mm.b ? `<small>2ª metade</small>${mm.b}` : `<small>2ª metade</small><em>escolha abaixo</em>`;
+    $("#slotA").classList.toggle("ok", !!mm.a); $("#slotB").classList.toggle("ok", !!mm.b);
+    document.querySelectorAll(".mmchip").forEach(x => x.classList.toggle("on", x.dataset.s===mm.a || x.dataset.s===mm.b));
+    document.querySelectorAll(".mmtam").forEach(x => x.classList.toggle("on", Number(x.dataset.t)===mm.t));
     const c = mmCalc();
-    if (c.nome.indexOf(" + ") > 0 && $("#mmA").value === $("#mmB").value) { alert("Escolha dois sabores diferentes."); return; }
+    $("#mmNome").textContent = c ? `${mm.a} + ${mm.b} (${c.tam})${c.sup ? " · preço Supremo" : ""}` : "Escolha os dois sabores";
+    $("#mmPreco").textContent = c ? brl(c.preco) : "";
+    $("#mmAdd").disabled = !c; $("#mmAdd").style.opacity = c ? 1 : .5;
+  }
+  secMM.addEventListener("click", e => {
+    const t = e.target.closest(".mmtam"); if (t) { mm.t = Number(t.dataset.t); mmRender(); return; }
+    const sl = e.target.closest(".mmslot"); if (sl) { if (sl.id==="slotA") { mm.a = mm.b; mm.b = null; } else mm.b = null; mmRender(); return; }
+    const ch = e.target.closest(".mmchip"); if (!ch) return;
+    const n = ch.dataset.s;
+    if (n===mm.a) { mm.a = mm.b; mm.b = null; }
+    else if (n===mm.b) mm.b = null;
+    else if (!mm.a) mm.a = n;
+    else if (!mm.b) mm.b = n;
+    else { mm.a = mm.b; mm.b = n; }
+    mmRender();
+  });
+  $("#mmAdd").onclick = () => {
+    const c = mmCalc(); if (!c) return;
     linhas[c.id] = { nome:c.nome, tam:c.tam, preco:c.preco };
-    qtd[c.id] = (qtd[c.id]||0) + 1; atualizar();
+    qtd[c.id] = (qtd[c.id]||0) + 1; mm.a = mm.b = null; mmRender(); atualizar();
   };
   function mmLista() {
     const ids = Object.keys(qtd).filter(id => id.startsWith("mm|"));
     $("#mmLista").innerHTML = ids.map(id => `<div class="tam"><div class="nm">${linhas[id].nome}<small>${linhas[id].tam}</small></div><div class="pr">${brl(linhas[id].preco)}</div>
       <div class="qtd on"><button class="menos" data-id="${id}" data-d="-1" aria-label="Remover">−</button><b>${qtd[id]}</b><button data-id="${id}" data-d="1" aria-label="Adicionar">+</button></div></div>`).join("");
   }
-  mmPreview();
+  mmRender();
 
   // Status aberto/fechado
   function aberto() {
